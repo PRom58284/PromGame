@@ -1,0 +1,122 @@
+import pygame
+import random
+import sys
+
+# Initialize Pygame
+pygame.init()
+
+# Game Constants
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 600
+FPS = 60
+
+# Colors (R, G, B)
+BLACK = (0, 0, 0)
+GREEN = (0, 255, 0)
+RED = (255, 0, 0)
+WHITE = (255, 255, 255)
+
+# Set up the display
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+pygame.display.set_caption("Space Dodger")
+clock = pygame.time.Clock()
+
+# Player Properties
+player_size = 50
+player_x = SCREEN_WIDTH // 2 - player_size // 2
+player_y = SCREEN_HEIGHT - player_size - 10
+player_speed = 7
+
+# Asteroid Properties
+asteroid_size = 40
+asteroid_list = []
+asteroid_speed = 5
+spawn_timer = 0
+spawn_delay = 30  # Frames between spawns
+
+# Game State
+score = 0
+font = pygame.font.SysFont("monospace", 35)
+game_over = False
+
+def draw_text(text, color, x, y):
+    """Helper function to render text on the screen."""
+    surface = font.render(text, True, color)
+    screen.blit(surface, (x, y))
+
+# Main Game Loop
+while True:
+    # 1. Event Handling
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+        
+        # Restart logic if game is over
+        if game_over and event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE:
+                # Reset game variables
+                player_x = SCREEN_WIDTH // 2 - player_size // 2
+                asteroid_list.clear()
+                asteroid_speed = 5
+                score = 0
+                game_over = False
+
+    if not game_over:
+        # 2. Player Movement Input
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_LEFT] and player_x > 0:
+            player_x -= player_speed
+        if keys[pygame.K_RIGHT] and player_x < SCREEN_WIDTH - player_size:
+            player_x += player_speed
+
+        # 3. Spawn Asteroids
+        spawn_timer += 1
+        if spawn_timer >= spawn_delay:
+            spawn_x = random.randint(0, SCREEN_WIDTH - asteroid_size)
+            # Create a rectangle object for the new asteroid
+            new_asteroid = pygame.Rect(spawn_x, -asteroid_size, asteroid_size, asteroid_size)
+            asteroid_list.append(new_asteroid)
+            spawn_timer = 0
+
+        # Create player rectangle for collision detection
+        player_rect = pygame.Rect(player_x, player_y, player_size, player_size)
+
+        # 4. Update Asteroid Positions & Check Collisions
+        for asteroid in asteroid_list[:]:
+            asteroid.y += asteroid_speed
+            
+            # Check for collision
+            if player_rect.colliderect(asteroid):
+                game_over = True
+
+            # Remove off-screen asteroids and update score
+            if asteroid.y > SCREEN_HEIGHT:
+                asteroid_list.remove(asteroid)
+                score += 1
+                # Gradually speed up the game as score increases
+                if score % 5 == 0:
+                    asteroid_speed += 0.5
+
+    # 5. Drawing Graphics
+    screen.fill(BLACK)
+
+    if not game_over:
+        # Draw Player
+        pygame.draw.rect(screen, GREEN, player_rect)
+        
+        # Draw Asteroids
+        for asteroid in asteroid_list:
+            pygame.draw.rect(screen, RED, asteroid)
+            
+        # Draw Score
+        draw_text(f"Score: {score}", WHITE, 10, 10)
+    else:
+        # Game Over Screen Display
+        draw_text("GAME OVER", RED, SCREEN_WIDTH // 2 - 100, SCREEN_HEIGHT // 2 - 50)
+        draw_text(f"Final Score: {score}", WHITE, SCREEN_WIDTH // 2 - 130, SCREEN_HEIGHT // 2)
+        draw_text("Press SPACE to Restart", WHITE, SCREEN_WIDTH // 2 - 200, SCREEN_HEIGHT // 2 + 50)
+
+    # Refresh screen
+    pygame.display.update()
+    clock.tick(FPS)
